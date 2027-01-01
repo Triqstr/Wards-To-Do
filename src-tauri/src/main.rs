@@ -1,4 +1,4 @@
-// Do It: a journal-style to-do list that lives in the system tray.
+// Ward's To Do: a journal-style to-do list that lives in the system tray.
 //
 // The window (ui/index.html) owns the list itself and saves it here as JSON.
 // This side owns the tray icon, the settings, the weekly reminder and
@@ -22,7 +22,9 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
 
 const SETTINGS_FILE: &str = "settings.json";
-const AUTOSTART_FILE: &str = "do-it.desktop";
+const AUTOSTART_FILE: &str = "wards-to-do.desktop";
+/// The login entry from when the app was called "Do It". Removed when found.
+const OLD_AUTOSTART_FILE: &str = "do-it.desktop";
 
 // ---------- settings ----------
 
@@ -38,11 +40,11 @@ struct Settings {
     /// Time of the weekly reminder, 24-hour clock.
     reminder_hour: u32,
     reminder_minute: u32,
-    /// Start Do It (hidden, in the tray) when you log in.
+    /// Start Ward's To Do (hidden, in the tray) when you log in.
     autostart: bool,
     /// Unix time of the last reminder shown. Used to catch up after the PC was off.
     last_reminded: i64,
-    /// Look for a new version of Do It once a day.
+    /// Look for a new version of Ward's To Do once a day.
     update_check_on: bool,
     last_update_check: i64,
     /// Newest version seen on GitHub, and the one we last sent a notification about.
@@ -50,7 +52,7 @@ struct Settings {
     notified_version: String,
     /// The version that ran last time, to say "Updated" after an update.
     last_version: String,
-    /// The folder the list is kept in, if not Do It's own data folder.
+    /// The folder the list is kept in, if not the app's own data folder.
     /// Set to a Syncthing folder to share the list with the phone.
     list_folder: String,
 }
@@ -111,7 +113,7 @@ fn folder_from(typed: &str) -> Result<PathBuf, String> {
         PathBuf::from(typed)
     };
     if !path.is_absolute() {
-        return Err("Type the whole folder path, for example ~/Sync/Do It".into());
+        return Err("Type the whole folder path, for example ~/Sync/Wards To Do".into());
     }
     Ok(path)
 }
@@ -119,7 +121,7 @@ fn folder_from(typed: &str) -> Result<PathBuf, String> {
 fn save_settings(dir: &Path, s: &Settings) {
     if let Ok(text) = serde_json::to_string_pretty(s) {
         if let Err(e) = write_atomic(&dir.join(SETTINGS_FILE), &text) {
-            eprintln!("Do It: could not save settings: {e}");
+            eprintln!("Ward's To Do: could not save settings: {e}");
         }
     }
 }
@@ -128,7 +130,7 @@ fn load_settings(dir: &Path) -> Settings {
     match fs::read_to_string(dir.join(SETTINGS_FILE)) {
         Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
         Err(_) => {
-            // First run: don't fire a reminder for a Monday that passed before Do It was installed.
+            // First run: don't fire a reminder for a Monday that passed before Ward's To Do was installed.
             let s = Settings {
                 last_reminded: Local::now().timestamp(),
                 ..Settings::default()
@@ -159,15 +161,16 @@ fn program_path() -> Option<PathBuf> {
 
 fn apply_autostart(on: bool) {
     let Some(path) = autostart_path() else { return };
+    let _ = fs::remove_file(path.with_file_name(OLD_AUTOSTART_FILE));
     if on {
         let Some(exe) = program_path() else { return };
         let exe = exe.to_string_lossy().replace('"', "\\\"");
         let text = format!(
-            "[Desktop Entry]\nType=Application\nName=Do It\nComment=Your Do It list, in the tray\n\
-             Exec=\"{exe}\" --hidden\nIcon=do-it\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+            "[Desktop Entry]\nType=Application\nName=Ward's To Do\nComment=Your to-do list, in the tray\n\
+             Exec=\"{exe}\" --hidden\nIcon=wards-to-do\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
         );
         if let Err(e) = write_atomic(&path, &text) {
-            eprintln!("Do It: could not turn on start at login: {e}");
+            eprintln!("Ward's To Do: could not turn on start at login: {e}");
         }
     } else if path.exists() {
         let _ = fs::remove_file(path);
@@ -220,7 +223,7 @@ fn open_count(dir: &Path) -> Option<usize> {
 }
 
 /// Opens the window, building it if needed. The window is thrown away when
-/// it is closed, so that Do It sitting in the tray doesn't keep the web
+/// it is closed, so that Ward's To Do sitting in the tray doesn't keep the web
 /// engine (and its memory) loaded.
 fn show_window(app: &AppHandle) {
     show_page(app, "");
@@ -239,14 +242,14 @@ fn show_page(app: &AppHandle, page: &str) {
     }
     let url = if page.is_empty() { "index.html".to_string() } else { format!("index.html#{page}") };
     let built = WebviewWindowBuilder::new(app, "main", WebviewUrl::App(url.into()))
-        .title("Do It")
+        .title("Ward's To Do")
         .inner_size(820.0, 680.0)
         .min_inner_size(420.0, 400.0)
         .center()
         .focused(true)
         .build();
     if let Err(e) = built {
-        eprintln!("Do It: could not open the window: {e}");
+        eprintln!("Ward's To Do: could not open the window: {e}");
     }
 }
 
@@ -257,7 +260,7 @@ fn notify(app: &AppHandle, dir: &Path) {
         Some(n) => format!("You have {n} things on your list."),
         None => "Time to look over what needs doing.".to_string(),
     };
-    send_notification(app, "Check your Do It list", body, "");
+    send_notification(app, "Check your to-do list", body, "");
 }
 
 fn send_notification(app: &AppHandle, summary: &str, body: String, page: &'static str) {
@@ -266,12 +269,12 @@ fn send_notification(app: &AppHandle, summary: &str, body: String, page: &'stati
     // Waiting for a click blocks, so it gets its own thread.
     thread::spawn(move || {
         let shown = notify_rust::Notification::new()
-            .appname("Do It")
+            .appname("Ward's To Do")
             .summary(&summary)
             .body(&body)
-            .icon("do-it")
+            .icon("wards-to-do")
             // "default" is a click on the notification itself.
-            .action("default", "Open Do It")
+            .action("default", "Open Ward's To Do")
             .timeout(notify_rust::Timeout::Never)
             .show();
         match shown {
@@ -280,7 +283,7 @@ fn send_notification(app: &AppHandle, summary: &str, body: String, page: &'stati
                     show_page(&app, page);
                 }
             }),
-            Err(e) => eprintln!("Do It: could not show the notification: {e}"),
+            Err(e) => eprintln!("Ward's To Do: could not show the notification: {e}"),
         }
     });
 }
@@ -324,7 +327,7 @@ fn daily_update_check(app: &AppHandle) {
         let _ = app.emit("update-found", info.clone());
         send_notification(
             app,
-            &format!("Do It {} is ready", info.latest),
+            &format!("Ward's To Do {} is ready", info.latest),
             "Click to see what's new and update.".into(),
             "updates",
         );
@@ -429,8 +432,8 @@ fn show_count(app: &AppHandle, n: Option<usize>) {
     if let Some(item) = app.try_state::<CountItem>() {
         let _ = item.0.set_text(&text);
     }
-    if let Some(tray) = app.tray_by_id("do-it") {
-        let _ = tray.set_tooltip(Some(format!("Do It: {}", text.to_lowercase())));
+    if let Some(tray) = app.tray_by_id("wards-to-do") {
+        let _ = tray.set_tooltip(Some(format!("Ward's To Do: {}", text.to_lowercase())));
     }
 }
 
@@ -626,16 +629,16 @@ fn test_reminder(app: AppHandle, state: State<AppState>) {
     notify(&app, &state.list_dir());
 }
 
-/// Once the window is closed, start Do It over, hidden in the tray. The web
+/// Once the window is closed, start Ward's To Do over, hidden in the tray. The web
 /// engine never gives all its memory back after the window is gone, so a
-/// fresh start brings Do It back down to its small tray-only size.
+/// fresh start brings Ward's To Do back down to its small tray-only size.
 fn restart_small(app: AppHandle) {
     use std::os::unix::process::CommandExt;
     // Give any last save from the window a moment to finish.
     thread::sleep(StdDuration::from_millis(600));
     if let Some(state) = app.try_state::<AppState>() {
         if *state.updating.lock().unwrap() {
-            return; // the update restarts Do It itself
+            return; // the update restarts Ward's To Do itself
         }
     }
     let Some(exe) = program_path() else { return };
@@ -643,7 +646,7 @@ fn restart_small(app: AppHandle) {
         return; // replaced by an update while running; just stay as we are
     }
     let err = std::process::Command::new(&exe).arg("--hidden").exec();
-    eprintln!("Do It: could not restart small, staying as is: {err}");
+    eprintln!("Ward's To Do: could not restart small, staying as is: {err}");
 }
 
 // ---------- start-up ----------
@@ -692,14 +695,14 @@ fn main() {
 
             let count = MenuItem::with_id(app, "count", "", true, None::<&str>)?;
             let sep0 = PredefinedMenuItem::separator(app)?;
-            let open = MenuItem::with_id(app, "open", "Open Do It", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open Ward's To Do", true, None::<&str>)?;
             let upd = MenuItem::with_id(app, "updates", "Check for updates…", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;
             let menu = Menu::with_items(app, &[&count, &sep0, &open, &upd, &sep, &quit])?;
             app.manage(CountItem(count));
-            let mut tray = TrayIconBuilder::with_id("do-it")
-                .tooltip("Do It")
+            let mut tray = TrayIconBuilder::with_id("wards-to-do")
+                .tooltip("Ward's To Do")
                 .menu(&menu)
                 .show_menu_on_left_click(true)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -724,9 +727,9 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Do It could not start")
+        .expect("Ward's To Do could not start")
         .run(|_app, event| {
-            // Closing the window closes it for real, but Do It keeps running
+            // Closing the window closes it for real, but Ward's To Do keeps running
             // in the tray. Only Quit in the tray menu, which asks to exit
             // with a code, really stops it.
             if let RunEvent::ExitRequested { api, code, .. } = event {

@@ -1,6 +1,6 @@
 // Checking for and installing updates.
 //
-// Do It is installed from a git checkout by install.sh, which records where
+// Ward's To Do is installed from a git checkout by install.sh, which records where
 // that checkout is. Checking asks GitHub (through git) what version is
 // there now; updating pulls it and runs install.sh again, which builds the
 // new version, replaces this one and starts it.
@@ -28,14 +28,14 @@ pub struct UpdateInfo {
 /// The git checkout install.sh was run from.
 pub fn source_dir(data_dir: &Path) -> Result<PathBuf, String> {
     let text = fs::read_to_string(data_dir.join(SOURCE_FILE)).map_err(|_| {
-        "Do It doesn't know where its Do-It folder is. Run ./install.sh from that folder once, \
+        "Ward's To Do doesn't know where its Wards-To-Do folder is. Run ./install.sh from that folder once, \
          and updates will work from then on."
             .to_string()
     })?;
     let dir = PathBuf::from(text.trim());
     if !dir.join(".git").exists() || !dir.join("install.sh").exists() {
         return Err(format!(
-            "The Do-It folder ({}) is missing or isn't a git copy. Clone it again and run ./install.sh.",
+            "The Wards-To-Do folder ({}) is missing or isn't a git copy. Clone it again and run ./install.sh.",
             dir.display()
         ));
     }
@@ -88,11 +88,11 @@ pub fn newer(latest: &str, current: &str) -> bool {
     false
 }
 
-const RELEASES_API: &str = "https://api.github.com/repos/Triqstr/Do-It/releases?per_page=30";
-const RELEASES_PAGE: &str = "https://github.com/Triqstr/Do-It/releases";
+const RELEASES_API: &str = "https://api.github.com/repos/Triqstr/Wards-To-Do/releases?per_page=30";
+const RELEASES_PAGE: &str = "https://github.com/Triqstr/Wards-To-Do/releases";
 const DESKTOP_TAG: &str = "desktop-v";
 
-/// True when Do It was installed from a downloaded package (.deb or
+/// True when Ward's To Do was installed from a downloaded package (.deb or
 /// AppImage) rather than built with install.sh from a git copy.
 pub fn is_packaged(data_dir: &Path) -> bool {
     source_dir(data_dir).is_err()
@@ -186,20 +186,20 @@ pub fn run(app: &AppHandle, data_dir: &Path) -> Result<(), String> {
         format!("Couldn't download the update. If you changed files in {}, undo those changes and try again.\n\n{e}", dir.display())
     })?;
 
-    progress(app, "Building the new version. This takes a few minutes. Then your computer asks for your password to install it, and Do It reopens.");
+    progress(app, "Building the new version. This takes a few minutes. Then your computer asks for your password to install it, and Ward's To Do reopens.");
     let log_path = data_dir.join("update.log");
     let log = fs::File::create(&log_path).map_err(|e| e.to_string())?;
     let log2 = log.try_clone().map_err(|e| e.to_string())?;
     let mut child = Command::new("sh");
-    // Output goes to a file, not to Do It: install.sh stops this copy of
-    // Do It partway through and must not lose its output when it does.
+    // Output goes to a file, not to Ward's To Do: install.sh stops this copy of
+    // Ward's To Do partway through and must not lose its output when it does.
     child
         .arg(dir.join("install.sh"))
         .current_dir(&dir)
         .stdin(Stdio::null())
         .stdout(log)
         .stderr(log2);
-    // Its own session, so it carries on after it stops this copy of Do It.
+    // Its own session, so it carries on after it stops this copy of Ward's To Do.
     // SAFETY: setsid is async-signal-safe and only detaches the child.
     unsafe {
         child.pre_exec(|| {
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn reads_package_version() {
-        let t = "[package]\nname = \"do-it\"\nversion = \"1.2.3\"\n\n[dependencies]\nversion = \"9\"\n";
+        let t = "[package]\nname = \"wards-to-do\"\nversion = \"1.2.3\"\n\n[dependencies]\nversion = \"9\"\n";
         assert_eq!(package_version(t).as_deref(), Some("1.2.3"));
     }
 }

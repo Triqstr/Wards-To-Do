@@ -1,4 +1,4 @@
-# Builds Do It for Android (an .apk to install on the phone).
+# Builds Ward's To Do for Android (an .apk to install on the phone).
 # Every change to main that touches the app makes a GitHub release with the
 # .apk attached, named after the version in mobile/tauri.conf.json.
 name: Android app
@@ -75,13 +75,13 @@ jobs:
           VERSION=$(jq -r .version mobile/tauri.conf.json)
           APK=$(find mobile/gen/android/app/build/outputs/apk -name '*release*.apk' | head -n 1)
           test -n "$APK"
-          cp "$APK" "Do-It-$VERSION.apk"
+          cp "$APK" "Wards-To-Do-$VERSION.apk"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "file=Do-It-$VERSION.apk" >> "$GITHUB_OUTPUT"
+          echo "file=Wards-To-Do-$VERSION.apk" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Do-It-android
+          name: Wards-To-Do-android
           path: ${{ steps.apk.outputs.file }}
 
       - name: Publish it as a release
@@ -95,6 +95,6 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
           else
-            gh release create "$TAG" "$FILE" --title "Do It for Android $VERSION" \
+            gh release create "$TAG" "$FILE" --title "Ward's To Do for Android $VERSION" \
               --notes "Open this page on your phone and tap **$FILE** to download it, then open it to install. See the README for setting up Syncthing."
           fi

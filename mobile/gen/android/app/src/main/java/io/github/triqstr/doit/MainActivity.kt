@@ -14,7 +14,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
-  /** Asked once each time Do It is opened, so "Not now" is respected. */
+  /** Asked once each time Ward's To Do is opened, so "Not now" is respected. */
   private var asked = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,9 +36,9 @@ class MainActivity : TauriActivity() {
   }
 
   /**
-   * Do It keeps the list in a folder on the phone's storage (Internal storage/Do It)
+   * Ward's To Do keeps the list in a folder on the phone's storage (Internal storage/Wards To Do)
    * so that Syncthing can share it with the PC. Android only allows that once
-   * Do It may manage files.
+   * Ward's To Do may manage files.
    */
   private fun askForFiles() {
     if (asked) return
@@ -46,10 +46,10 @@ class MainActivity : TauriActivity() {
       if (Environment.isExternalStorageManager()) return
       asked = true
       AlertDialog.Builder(this)
-        .setTitle("Let Do It use your files")
+        .setTitle("Let Ward's To Do use your files")
         .setMessage(
-          "Do It keeps your list in the \"Do It\" folder on this phone, so Syncthing can share it with your PC.\n\n" +
-            "On the next screen, turn on \"Allow access to manage all files\", then come back to Do It."
+          "Ward's To Do keeps your list in a folder on this phone, so Syncthing can share it with your PC.\n\n" +
+            "On the next screen, turn on \"Allow access to manage all files\", then come back to Ward's To Do."
         )
         .setPositiveButton("Continue") { _, _ ->
           try {
