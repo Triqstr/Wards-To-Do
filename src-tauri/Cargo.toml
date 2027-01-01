@@ -1,7 +1,7 @@
 [package]
-name = "do-it"
-version = "1.4.1"
-description = "Do It: a journal-style to-do list that lives in your tray"
+name = "wards-to-do"
+version = "1.5.0"
+description = "Ward's To Do: a journal-style to-do list that lives in your tray"
 authors = ["Triqstr"]
 license = "MIT"
 edition = "2021"
