@@ -220,7 +220,7 @@ pub struct Saved {
 /// Saves the window's list, combined with whatever is on disk now.
 pub fn write(dir: &Path, backup_dir: &Path, json: &str) -> Result<Saved, String> {
     // Refuse anything that isn't a list, so a bug can never blank the file.
-    let incoming = parse(json).ok_or("not a Do It list")?;
+    let incoming = parse(json).ok_or("not a to-do list")?;
     let (on_disk, disk_text) = current(dir, backup_dir)?;
     if on_disk.is_none() && !disk_text.trim().is_empty() {
         // Don't write over a file we can't read; keep it next to the new one.

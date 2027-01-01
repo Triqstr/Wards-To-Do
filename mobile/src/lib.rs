@@ -1,4 +1,4 @@
-// Do It for Android. The page is the same ui/index.html as the PC app; this
+// Ward's To Do for Android. The page is the same ui/index.html as the PC app; this
 // side only reads and saves the list file, in a folder that Syncthing shares
 // with the PC. Combining the phone's and the PC's changes is done by the same
 // code as on the PC (src-tauri/src/listfile.rs).
@@ -15,21 +15,34 @@ use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
-/// Where the list goes unless another folder is chosen: a "Do It" folder on
+/// Where the list goes unless another folder is chosen: a "Wards To Do" folder on
 /// the phone's own storage, which Syncthing can share.
-const DEFAULT_FOLDER: &str = "/storage/emulated/0/Do It";
+const DEFAULT_FOLDER: &str = "/storage/emulated/0/Wards To Do";
+/// The same folder from when the app was called "Do It". If the phone has it,
+/// it stays in use, so the list and the Syncthing share carry on.
+const OLD_DEFAULT_FOLDER: &str = "/storage/emulated/0/Do It";
 const SETTINGS_FILE: &str = "settings.json";
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
 struct Settings {
+    /// Empty for the usual folder.
     list_folder: String,
 }
 
-impl Default for Settings {
-    fn default() -> Self {
-        Settings { list_folder: DEFAULT_FOLDER.into() }
+/// The chosen folder, or the usual one: the old folder if it's there.
+fn pick_folder(chosen: &str, old: &str, new: &str) -> String {
+    if !chosen.is_empty() {
+        chosen.into()
+    } else if std::path::Path::new(old).is_dir() {
+        old.into()
+    } else {
+        new.into()
     }
+}
+
+fn folder(chosen: &str) -> String {
+    pick_folder(chosen, OLD_DEFAULT_FOLDER, DEFAULT_FOLDER)
 }
 
 struct AppState {
@@ -40,14 +53,14 @@ struct AppState {
 
 impl AppState {
     fn list_dir(&self) -> PathBuf {
-        PathBuf::from(&self.settings.lock().unwrap().list_folder)
+        PathBuf::from(folder(&self.settings.lock().unwrap().list_folder))
     }
 }
 
 /// Explains a file error in words, and what to do about it.
 fn explain(dir: &std::path::Path, e: String) -> String {
     if e.contains("ermission denied") || e.contains("os error 13") || e.contains("os error 1)") {
-        format!("Android hasn't given Do It access to {}.", dir.display())
+        format!("Android hasn't given Ward's To Do access to {}.", dir.display())
     } else {
         e
     }
@@ -80,11 +93,11 @@ struct SettingsView {
 }
 
 fn view(state: &AppState) -> SettingsView {
-    let s = state.settings.lock().unwrap();
+    let dir = folder(&state.settings.lock().unwrap().list_folder);
     SettingsView {
         phone: true,
-        list_folder: s.list_folder.clone(),
-        list_dir: s.list_folder.clone(),
+        list_folder: dir.clone(),
+        list_dir: dir,
         data_folder: state.dir.to_string_lossy().into_owned(),
     }
 }
@@ -94,11 +107,10 @@ fn get_settings(state: State<AppState>) -> SettingsView {
     view(&state)
 }
 
-/// Moves the list to another folder; empty means the usual "Do It" folder.
+/// Moves the list to another folder; empty means the usual folder.
 #[tauri::command]
 fn set_list_folder(state: State<AppState>, folder: String) -> Result<SettingsView, String> {
-    let folder = folder.trim().trim_end_matches('/');
-    let to = PathBuf::from(if folder.is_empty() { DEFAULT_FOLDER } else { folder });
+    let to = PathBuf::from(self::folder(folder.trim().trim_end_matches('/')));
     if !to.is_absolute() {
         return Err(format!("Type the whole folder path, for example {DEFAULT_FOLDER}"));
     }
@@ -141,5 +153,22 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Do It could not start");
+        .expect("Ward's To Do could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_using_the_old_do_it_folder_if_it_is_there() {
+        let base = std::env::temp_dir().join(format!("wards-to-do-folder-test-{}", std::process::id()));
+        let old = base.join("Do It").to_string_lossy().into_owned();
+        let new = base.join("Wards To Do").to_string_lossy().into_owned();
+        assert_eq!(pick_folder("", &old, &new), new);
+        fs::create_dir_all(&old).unwrap();
+        assert_eq!(pick_folder("", &old, &new), old);
+        assert_eq!(pick_folder("/my/folder", &old, &new), "/my/folder");
+        let _ = fs::remove_dir_all(&base);
+    }
 }

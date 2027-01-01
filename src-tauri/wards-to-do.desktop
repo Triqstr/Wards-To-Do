@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ward's To Do
+Comment={{comment}}
+Exec={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories={{categories}}

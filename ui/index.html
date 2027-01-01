@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Do It</title>
+<title>Ward's To Do</title>
 <script>
 // The phone app shares this page with the PC app.
 if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("phone");
 // Light / dark / match device, same as My Calendar.
 (function(){
   var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
-  // "Match my desktop theme": the desktop theme's own colors, when Do It can read them.
+  // "Match my desktop theme": the desktop theme's own colors, when Ward's To Do can read them.
   var sys = null;
   var THEMED = ["--bg","--paper","--field","--ink","--muted","--line","--rule","--hover","--dow","--other",
                 "--accent","--accent-soft","--on-accent","--link","--appt","--ev-ink"];
@@ -25,7 +25,7 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
     var base = sys.theme_base_color || bg, text = sys.theme_text_color || fg;
     var sel = sys.theme_selected_bg_color, selFg = sys.theme_selected_fg_color || "#ffffff";
     if(!hex(bg) || !hex(fg) || !hex(base) || !hex(text)) return null;
-    // A theme whose text can't be read on its own background: use Do It's look instead.
+    // A theme whose text can't be read on its own background: use the app's own look instead.
     if(contrast(text, base) < 3 || contrast(fg, bg) < 3) return null;
     if(!hex(sel) || contrast(sel, base) < 1.5){ sel = null; }
     var line = hex(sys.borders) ? sys.borders : mix(bg, fg, 0.18);
@@ -103,6 +103,7 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
   .tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .tab .n{font-size:12px;opacity:.8;margin-left:4px}
   .spacer{flex:1}
+  #search{flex:100 1 140px;min-width:0;max-width:250px}  /* shrinks so the top bar stays on one line */
   .btn{border:1px solid var(--line);background:var(--field);border-radius:8px;padding:6px 12px;cursor:pointer}
   .btn:hover{border-color:var(--accent)}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -209,7 +210,7 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
 <body>
 <header>
   <div class="bar">
-    <h1>✅ Do It</h1>
+    <h1>✅ Ward's To Do</h1>
     <div class="tabs">
       <button class="tab on" data-view="todo">To Do<span class="n" id="nTodo"></span></button>
       <button class="tab" data-view="done">Done<span class="n" id="nDone"></span></button>
@@ -218,7 +219,7 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
     <span class="spacer"></span>
     <input type="search" id="search" placeholder="Search…" aria-label="Search">
     <button class="btn primary" id="addBtn">+ Add</button>
-    <button class="btn" id="donateBtn" title="Support Do It on Ko-fi">♥ Donate</button>
+    <button class="btn" id="donateBtn" title="Support Ward's To Do on Ko-fi">♥ Donate</button>
   </div>
 </header>
 
@@ -264,7 +265,7 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
     <div class="set">
       <div class="pc-only">
       <h3>Reminder</h3>
-      <div class="line"><label><input type="checkbox" id="sRemOn"> Remind me to check my Do It list</label></div>
+      <div class="line"><label><input type="checkbox" id="sRemOn"> Remind me to check my to-do list</label></div>
       <div class="line">
         <select id="sRemOften"><option value="week">Every week on</option><option value="day">Every day</option></select>
         <select id="sRemDay">
@@ -275,19 +276,19 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
         <button class="btn small" id="sTest">Show it now</button>
       </div>
       <div class="line muted" id="sNext"></div>
-      <div class="line muted" style="font-size:14px">If the computer is off or Do It isn't running at that time, you get the reminder the next time it starts.</div>
+      <div class="line muted" style="font-size:14px">If the computer is off or Ward's To Do isn't running at that time, you get the reminder the next time it starts.</div>
 
       <h3>Starting up</h3>
-      <div class="line"><label><input type="checkbox" id="sAuto"> Start Do It in the tray when I log in</label></div>
+      <div class="line"><label><input type="checkbox" id="sAuto"> Start Ward's To Do in the tray when I log in</label></div>
 
       <h3 id="updates">Updates</h3>
-      <div class="line"><span>You have Do It <b id="uCur"></b>.</span>
+      <div class="line"><span>You have Ward's To Do <b id="uCur"></b>.</span>
         <button class="btn small" id="uCheck">Check for updates</button>
         <button class="btn small primary hidden" id="uGo">Update now</button>
       </div>
       <div class="line" id="uStatus" style="display:block;white-space:pre-wrap"></div>
       <div class="line"><label><input type="checkbox" id="uAuto"> Look for a new version once a day and tell me</label></div>
-      <div class="line muted" style="font-size:14px">Updating gets the new version from GitHub and restarts Do It. Your list is kept.</div>
+      <div class="line muted" style="font-size:14px">Updating gets the new version from GitHub and restarts Ward's To Do. Your list is kept.</div>
       </div>
 
       <h3>Look</h3>
@@ -304,17 +305,17 @@ if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add(
       <h3 id="sync"><span class="pc-only">Share with your phone</span><span class="phone-only">Share with your PC</span></h3>
       <div class="line"><label><input type="checkbox" id="sShowPaths"> Show folder paths</label></div>
       <div class="line" style="font-size:14px">Your list is in <code class="path" id="sFolder">…</code></div>
-      <div class="line muted pc-only" style="font-size:14px;display:block">To have the same list on your phone, keep it in a folder that Syncthing shares with your phone, for example <code>~/Sync/Do It</code>. Type the folder here and choose <b>Use this folder</b>. Your list moves there, and if the phone's list is already there, the two are put together.</div>
-      <div class="line muted phone-only" style="font-size:14px;display:block">In the Syncthing app on this phone, share this folder with your PC. On the PC, open Do It, go to <i>Settings</i> and choose the same Syncthing folder there.</div>
+      <div class="line muted pc-only" style="font-size:14px;display:block">To have the same list on your phone, keep it in a folder that Syncthing shares with your phone, for example <code>~/Sync/Wards To Do</code>. Type the folder here and choose <b>Use this folder</b>. Your list moves there, and if the phone's list is already there, the two are put together.</div>
+      <div class="line muted phone-only" style="font-size:14px;display:block">In the Syncthing app on this phone, share this folder with your PC. On the PC, open Ward's To Do, go to <i>Settings</i> and choose the same Syncthing folder there.</div>
       <div class="line">
-        <input type="text" class="path" id="sSyncDir" placeholder="~/Sync/Do It" autocomplete="off" style="flex:1;min-width:200px">
+        <input type="text" class="path" id="sSyncDir" placeholder="~/Sync/Wards To Do" autocomplete="off" style="flex:1;min-width:200px">
         <button class="btn small pc-only" id="sSyncBrowse">Browse…</button>
         <button class="btn small primary" id="sSyncUse">Use this folder</button>
         <button class="btn small pc-only hidden" id="sSyncOff">Stop sharing</button>
       </div>
       <div class="line hidden" id="sSyncMsg" style="display:block;white-space:pre-wrap"></div>
-      <div class="line muted" style="font-size:14px;display:block">If you change the list on both while they can't reach each other, Do It puts the changes together the next time they sync. A copy from just before the last change is kept in <code class="path" id="sData">…</code> as list.backup.json.</div>
-      <div class="line muted pc-only" style="font-size:14px">Closing the window keeps Do It running in the tray. To stop it, use Quit in the tray menu.</div>
+      <div class="line muted" style="font-size:14px;display:block">If you change the list on both while they can't reach each other, Ward's To Do puts the changes together the next time they sync. A copy from just before the last change is kept in <code class="path" id="sData">…</code> as list.backup.json.</div>
+      <div class="line muted pc-only" style="font-size:14px">Closing the window keeps Ward's To Do running in the tray. To stop it, use Quit in the tray menu.</div>
     </div>
   </section>
 </main>
@@ -415,8 +416,8 @@ function cantOpen(e){
   if(!e){ if(openErr){ openErr = false; banner(""); } return; }
   openErr = true;
   const phone = document.documentElement.classList.contains("phone");
-  banner(`<b>Do It can't open your list.</b>\n${esc(String(e))}` +
-    (phone ? "\nIf Android asked, allow Do It to manage all files, then come back here. Or pick another folder in Settings." : ""),
+  banner(`<b>Ward's To Do can't open your list.</b>\n${esc(String(e))}` +
+    (phone ? "\nIf Android asked, allow Ward's To Do to manage all files, then come back here. Or pick another folder in Settings." : ""),
     [["Try again", refresh], ["Settings", () => goSync()]], true);
 }
 // Picks up changes that Syncthing brought in from the other device.
@@ -728,7 +729,7 @@ async function useFolder(folder){
   msg.classList.remove("hidden"); msg.textContent = "Moving your list…";
   try{
     showSettings(await invoke("set_list_folder", {folder}));
-    msg.textContent = folder ? "Done. Your list is now kept in this folder." : "Done. Your list is back in Do It's own folder and no longer shared.";
+    msg.textContent = folder ? "Done. Your list is now kept in this folder." : "Done. Your list is back in the app's own folder and no longer shared.";
     // Anything added while the folder couldn't be found is put together with the list there.
     await save();
     await refresh();
@@ -759,7 +760,7 @@ $("sSyncBrowse").onclick = async () => {
   }catch(e){ toast("Couldn't open the folder chooser: " + e); }
 };
 $("sSyncOff").onclick = async () => {
-  if(await ask("Stop sharing? Your list moves back into Do It's own folder on this PC, and changes on the phone won't show up here any more.", "Stop sharing")) useFolder("");
+  if(await ask("Stop sharing? Your list moves back into the app's own folder on this PC, and changes on the phone won't show up here any more.", "Stop sharing")) useFolder("");
 };
 function goSync(){
   show("settings");
@@ -847,7 +848,7 @@ function banner(html, buttons, bad){
 }
 function offerUpdate(){
   if(!upd.available || upd.updating) return;
-  banner(`<b>Do It ${esc(upd.latest)} is ready.</b> You have ${esc(upd.current || "")}.`,
+  banner(`<b>Ward's To Do ${esc(upd.latest)} is ready.</b> You have ${esc(upd.current || "")}.`,
     [["Update now", startUpdate, true], ["What's new", () => goUpdates(true)], ["Later", () => banner("")]]);
   $("uGo").classList.remove("hidden");
 }
@@ -886,7 +887,7 @@ async function checkNow(){
     const info = await invoke("check_for_update");
     upd.available = info.available; upd.latest = info.latest; upd.current = info.current;
     if(info.available){
-      $("uStatus").innerHTML = `<b>Do It ${esc(info.latest)} is ready.</b>` +
+      $("uStatus").innerHTML = `<b>Ward's To Do ${esc(info.latest)} is ready.</b>` +
         (info.notes.length ? `<ul id="updNotes">${info.notes.map(n => "<li>" + esc(n) + "</li>").join("")}</ul>` : "");
       offerUpdate();
     } else {
@@ -911,7 +912,7 @@ async function initUpdates(){
   const st = await invoke("get_update_status");
   $("uCur").textContent = st.current; $("uAuto").checked = st.check_on;
   upd = {available: st.available, latest: st.latest_known, current: st.current, updating: st.updating};
-  if(st.just_updated) toast(`Updated to Do It ${st.just_updated}.`);
+  if(st.just_updated) toast(`Updated to Ward's To Do ${st.just_updated}.`);
   if(st.updating) busy("Updating…");
   else offerUpdate();
   const ev = T.event;
